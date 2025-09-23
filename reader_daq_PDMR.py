@@ -14,7 +14,7 @@ class Reader_DAQ(Reader):
         self.sample_clock = sample_clock
         self.trigger_channel = trigger_channel
         self.n_samples = 0
-        self.timeout = 10  #10 s
+        self.timeout = 100  #10 s
         
         try:
             #task for reading the voltage from the lockin

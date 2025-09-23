@@ -1,4 +1,5 @@
 #Michele Kelley 2023-2025
+from charset_normalizer.constant import FREQUENCIES
 
 # Permission is hereby granted, free of charge, to any person 
 # obtaining a copy of this software and associated documentation
@@ -68,9 +69,9 @@ def validateUserInput(expCfg):
 
     #Pulse-sequence parameter checks:
     #Check that IQpadding is a multiple of t_min and >5*t_min:
-    if expCfg.sequence in ['T2seq','XY8seq','correlSpecSeq']:
-        if (expCfg.IQpadding<(5*t_min)) or (expCfg.IQpadding%t_min):
-            print('Error: IQpadding is set to', expCfg.IQpadding,'which is either <',5*t_min,'or not a multiple of',t_min,'. Please edit IQpadding to ensure that it is >',5*t_min,'ns and a multiple of',t_min,'.')
+    # if expCfg.sequence in ['T2seq','XY8seq','correlSpecSeq']:
+    #     if (expCfg.IQpadding<(5*t_min)) or (expCfg.IQpadding%t_min):
+    #         print('Error: IQpadding is set to', expCfg.IQpadding,'which is either <',5*t_min,'or not a multiple of',t_min,'. Please edit IQpadding to ensure that it is >',5*t_min,'ns and a multiple of',t_min,'.')
 
     #Check t_duration in ESRseq is a multiple of (2*t_min):
     if expCfg.sequence == 'ESRseq':
@@ -80,7 +81,7 @@ def validateUserInput(expCfg):
             print('t_duration now set to ', expCfg.t_duration,'ns')
 
     # #Check that t_readoutDelay and t_AOM are multiples of t_min:
-    if expCfg.sequence in ['RabiSeq','T2seq','XY8seq', 'correlSpecSeq', 'T1seq', 'ESRpulsed', 'ESRpulsedrep', 'Ramseyseq']:
+    # if expCfg.sequence in ['RabiSeq','T2seq','XY8seq', 'correlSpecSeq', 'T1seq', 'ESRpulsed', 'ESRpulsedrep', 'Ramseyseq']:
         # if expCfg.t_readoutDelay%t_min:
         # 	print('Error: t_readoutDelay is set to ', expCfg.t_readoutDelay,'ns, which is not a multiple of ',t_min,'ns. Please set t_readoutDelay to an integer multiple of ',t_min,'ns.')
         # 	sys.exit()
@@ -90,12 +91,12 @@ def validateUserInput(expCfg):
         # 	sys.exit()
 
         #Check that t_readoutDelay and t_AOM are >5*t_min:
-        if expCfg.t_AOM<(5*t_min):
-            print('Error: t_AOM must be >',(5*t_min),'ns!')
-            sys.exit()
-        if expCfg.t_readoutDelay<(5*t_min):
-            print('Error: t_readoutDelay must be >',(5*t_min),'ns!')
-            sys.exit()
+        # if expCfg.t_AOM<(5*t_min):
+        #     print('Error: t_AOM must be >',(5*t_min),'ns!')
+        #     sys.exit()
+        # if expCfg.t_readoutDelay<(5*t_min):
+        #     print('Error: t_readoutDelay must be >',(5*t_min),'ns!')
+        #     sys.exit()
 
     #Check that tau0 in the correlation spectroscopy sequence is an integer multiple of 2*t_min:
     if expCfg.sequence == 'correlSpecSeq':
@@ -153,14 +154,21 @@ def validateUserInput(expCfg):
     if (expCfg.sequence in ['RabiSeq', 'T1seq', 'Ramseyseq']) or (expCfg.sequence == 'T2seq' and expCfg.numberOfPiPulses==1):
         stepSize = expCfg.scannedParam[1] - expCfg.scannedParam[0]
         if stepSize<t_min:
-            print('Error: requested time step is ',stepSize,'ns, which is shorter than ',t_min,'ns. Please change N_OBEDvaks, or ',expCfg.scanStartName,' and ',expCfg.scanEndName,' to increase time step size.')
+            print('Error: requested time step is ',stepSize,'ns, which is shorter than ',t_min,'ns. Please change N_OBEDvals, or ',expCfg.scanStartName,' and ',expCfg.scanEndName,' to increase time step size.')
             sys.exit()
         # If requested step size is >t_min but not a multiple of t_min:
         if (stepSize%t_min):
-            roundedStepSize = t_min*round(stepSize/t_min)
-            expCfg.scannedParam[-1] = (expCfg.N_scanPts-1)*roundedStepSize + expCfg.scannedParam[0]
-            print('Warning: requested time step is ',stepSize,'ns, which is not an integer multiple of ',t_min,'ns. Rounding step size to the nearest multiple of ',t_min,':\nStep size is now',roundedStepSize,'\n',expCfg.scanStartName,'= ',expCfg.scannedParam[0],' and \n',expCfg.scanEndName,'= ',expCfg.scannedParam[-1])
-            expCfg.scannedParam = np.linspace(expCfg.scannedParam[0],expCfg.scannedParam[-1], expCfg.N_scanPts,endpoint= True)
+            roundedStepSize = round(stepSize)
+            if expCfg.scannedExperiment:
+                expCfg.scannedParam[-1] = (expCfg.N_scanPts-1)*roundedStepSize + expCfg.scannedParam[0]
+            else:
+                expCfg.scannedParam[-1] = (expCfg.N_OBEDvals - 1) * roundedStepSize + expCfg.scannedParam[0]
+
+            print('Warning: requested time step is ',stepSize,'ns, which is not an integer multiple of ',t_min,'ns. Rounding step size to the nearest multiple of ',t_min)
+            expCfg.scannedParam = np.linspace(expCfg.scannedParam[0], expCfg.scannedParam[-1], expCfg.N_scanPts, endpoint= True)
+            expCfg.sequenceArgs[-1] = expCfg.scannedParam[-1]
+
+
     #check step-size of multiple pulse sequences
     if (expCfg.sequence == 'XY8seq') or (expCfg.sequence=='T2seq' and expCfg.numberOfPiPulses > 1):
         #Check if requested scan step is too short or not a multiple of 2*t_min:
@@ -209,7 +217,7 @@ def validateUserInput(expCfg):
             print('Error: numberOfPiPulses must be a positive integer!')
             sys.exit()
         if expCfg.numberOfPiPulses == 1:
-            if expCfg.scannedParam[0]<(2*expCfg.IQpadding + (3/4)*expCfg.t_pi + (5*t_min)):
+            if expCfg.scannedParam[0]<=(expCfg.t_pi):
                 # Check if start delay is too short to allow for PB timing resolution:
                 print('Error: ',expCfg.scanStartName,' too short. For your pi_pulse length, ',expCfg.scanStartName,' must be at least', (2*expCfg.IQpadding + (3/4)*expCfg.t_pi + (5*t_min)),'ns.')
                 sys.exit()
@@ -472,7 +480,7 @@ def OBED(expCfg):
                 dx0, a, gamma, b = pars
                 return a*gamma**2/ ((dx0 - x) ** 2 + gamma ** 2) + b
             parameters = (dx0_samples, a_samples, gamma_samples, b_samples)
-            # obed = OptBayesExpt(my_model_function, settings, parameters, constants, scale=False, utility_method= 'variance_approx' )
+            # obed = OptBayesExpt(my_model_function, settings, parameters, constants, scale=False)
             return OptBayesExpt(my_model_function, settings, parameters, constants, scale=False)
 
     elif expCfg.sequence in ['ESRseq', 'ESRpulsedseq', 'ESRpulsedrepsseq'] and expCfg.n_peaks == 2:
@@ -529,14 +537,11 @@ def OBED(expCfg):
 
         a_min, a_max = (-0.015, -0.005)
         a1_samples = rng.uniform(a_min, a_max, n_samples)  # uniform distribution of amplitude...
-        a4_samples = rng.uniform(a_min, a_max, n_samples)
-
-        a_min, a_max = (-0.045, -0.015)
         a2_samples = rng.uniform(a_min, a_max, n_samples)
         a3_samples = rng.uniform(a_min, a_max, n_samples)
+        a4_samples = rng.uniform(a_min, a_max, n_samples)
 
-
-        b_min, b_max = (1, 0.001)
+        b_min, b_max = (1, 0.005)
         b_samples = rng.normal(b_min, b_max, n_samples)  # distribution of background....
 
         gamma_min, gamma_max = (0.005e9, 0.003e9)
@@ -545,13 +550,12 @@ def OBED(expCfg):
         gamma3_samples = gamma1_samples
         gamma4_samples = gamma1_samples
 
-
         constants = ()
         xvals = expCfg.scannedParam  # pulls scanned parameter list from configuration file - this defines available settings
         settings = (xvals,)  # expects tuples
         sigma1 = np.zeros(expCfg.N_scanPts)  # this will hold the error of scanned parameter...
         sigma2 = np.zeros(expCfg.N_scanPts)
-        sigma3 = np.zeros(expCfg.N_scanPts)  # this will hold the error of scanned parameter...
+        sigma3 = np.zeros(expCfg.N_scanPts)
         sigma4 = np.zeros(expCfg.N_scanPts)
         f1data = np.zeros(expCfg.N_scanPts)
         f2data = np.zeros(expCfg.N_scanPts)
@@ -581,8 +585,7 @@ def OBED(expCfg):
                         ((dx04 + expCfg.f_center) - x) ** 2 + gamma4 ** 2) + b
 
             parameters = (dx01_samples, dx02_samples, dx03_samples, dx04_samples, a1_samples, a2_samples, a3_samples, a4_samples, gamma1_samples, gamma2_samples, gamma3_samples, gamma4_samples, b_samples)
-            #obed = OptBayesExpt(my_model_function, settings, parameters, constants, scale=False, utility_method= 'variance_approx')
-            obed = OptBayesExptNuisanceParameter(my_model_function, settings, parameters, constants, nuisance_parameter_index=[4,5,6,7,8,9,10,11,12], scale=False)
+            return OptBayesExptNuisanceParameter(my_model_function, settings, parameters, constants, nuisance_parameter_index=[4,5,6,7,8,9,10,11,12], scale=False)
 
     elif expCfg.sequence == 'RabiSeq':
 
@@ -592,10 +595,10 @@ def OBED(expCfg):
         T2star_low, T2star_high = (expCfg.T2star_guess_low, expCfg.T2star_guess_high)
         T2star_samples = rng.uniform(T2star_low,T2star_high, n_samples)
 
-        a_min, a_max = (0.02, 0.1)
+        a_min, a_max = (0.02, 0.08)
         a_samples = rng.uniform(a_min, a_max, n_samples)
 
-        b_mean, b_sigma = (1, 0.01)
+        b_mean, b_sigma = (0.98, 0.03)
         b_samples = rng.normal(b_mean, b_sigma, n_samples)
 
         constants = ()
@@ -636,28 +639,28 @@ def OBED(expCfg):
         T2star_low, T2star_high = (expCfg.T2star_guess_low, expCfg.T2star_guess_high)
         T2star_samples = rng.uniform(T2star_low,T2star_high, n_samples)
 
-        a_min, a_max = (-0.005, -0.001)
+        a_min, a_max = (-0.010, -0.003)
         a_samples = rng.uniform(a_min, a_max, n_samples)
 
-        b_mean, b_sigma = (0, 0.00075)
+        b_mean, b_sigma = (0.95, 0.01)
         b_samples = rng.normal(b_mean, b_sigma, n_samples)
 
         constants = ()
         tvals = expCfg.scannedParam
         settings = (tvals,)
 
-        T2star_data = np.zeros(expCfg.N_scanPts)
-        T2star_sigma_data = np.zeros(expCfg.N_scanPts)
-        f_Rabi_data = np.zeros(expCfg.N_scanPts)
-        f_Rabi_sigma_data = np.zeros(expCfg.N_scanPts)
+        # T2star_data = np.zeros(expCfg.N_scanPts)
+        # T2star_sigma_data = np.zeros(expCfg.N_scanPts)
+        # f_Rabi_data = np.zeros(expCfg.N_scanPts)
+        # f_Rabi_sigma_data = np.zeros(expCfg.N_scanPts)
 
 
         if expCfg.noiseunknown:
             def my_model_function(sets, pars, cons):
                 t, = sets
-                f_1, f_2, f_3, a1, a2, a3, T2star, b = pars
-                return (a1 * np.cos(2 * np.pi * f_1 * t) + a2 * np.cos(2 * np.pi * f_2 * t) + a3 * np.cos(2 * np.pi * f_3 * t)) * np.exp(
-                    -t / np.round(T2star)) + b
+                f, a1, a2, a3, T2star, b = pars
+                return (a1 * np.cos(2 * np.pi * f * t) + a2 * np.cos(2 * np.pi * (f + 0.00216) * t) + a3 * np.cos(2 * np.pi * (f-0.00216) * t)) * np.exp(
+                    -t / T2star) + b
 
             noise_samples = rng.exponential(expCfg.noisebeta, n_samples)
             parameters = (f_Rabi_samples, T2star_samples, a_samples, b_samples, noise_samples)
@@ -670,24 +673,8 @@ def OBED(expCfg):
                     -t / T2star) + b
 
             parameters = (f_Rabi_samples, a_samples, a_samples , a_samples, T2star_samples,  b_samples)
+            obed = OptBayesExptNuisanceParameter(my_model_function, settings, parameters, constants, scale=False, utility_method='variance_approx', nuisance_parameter_index=[1, 2, 3, 4, 5])
 
-            # if xrun in [0,1,2,3,4]:
-            # 	obed = OptBayesExptNuisanceParameter(my_model_function, settings, parameters, constants, nuisance_parameter_index=[1,2,3,4,5], scale=False)
-            # if xrun in [5,6,7,8,9]:
-            # 	obed = OptBayesExptTimeNuisance(my_model_function, settings, parameters, constants, nuisance_parameter_index=[1,2,3,4,5], scale=False)
-            # if xrun in [10,11,12,13,14]:
-            # 	obed = OptBayesExptNuisanceParameter(my_model_function, settings, parameters, constants, nuisance_parameter_index=[0,1,2,3,5], scale=False)
-            # if xrun in [15,16,17,18,19]:
-            # 	obed = OptBayesExptTimeNuisance(my_model_function, settings, parameters, constants, nuisance_parameter_index=[0,1,2,3,5], scale=False)
-
-            # if xrun in [0]:
-            # 	# randomselect = True
-            # 	obed = OptBayesExpt(my_model_function, settings, parameters, constants, scale=False, utility_method='variance_approx')
-            # if xrun in [1]:
-            # 	# randomselect = False
-            # 	obed = OptBayesExptTimeNuisance(my_model_function, settings, parameters, constants, scale=False, utility_method='variance_approx',nuisance_parameter_index=[0,1,2,3,5])
-        obed = OptBayesExptNuisanceParameter(my_model_function, settings, parameters, constants, scale=False,
-                                        utility_method='variance_approx', nuisance_parameter_index=[0, 1, 2, 3, 5])
         return obed
     elif expCfg.sequence == 'T1seq':
 
@@ -747,16 +734,16 @@ def OBED(expCfg):
         a_mean, a_sigma = (0.0075, 0.03)
         a_samples = rng.uniform(a_mean, a_sigma, n_samples)
 
-        b_mean, b_sigma = (0, 0.0005)
+        b_mean, b_sigma = (0.92, 0.015)
         b_samples = rng.normal(b_mean, b_sigma, n_samples)  # gaussian distribution of background....
 
         p_min, p_max = (0.5,3.0)
         p_samples = rng.uniform(p_min, p_max, n_samples)
 
-        Trev_min, Trev_max = (29000,33000)
+        Trev_min, Trev_max = (28000,34000)
         Trev_samples = rng.uniform(Trev_min, Trev_max, n_samples)
 
-        Tdec_min, Tdec_max = (4000, 8000)
+        Tdec_min, Tdec_max = (3000, 10000)
         Tdec_samples = rng.uniform(Tdec_min, Tdec_max, n_samples)
 
         constants = ()
@@ -809,19 +796,9 @@ def OBED(expCfg):
                     return a * np.exp(-np.power((2 * t / T2) , np.abs(p))) * osc(t, Trev, Tdec, 50) + b
 
                 parameters = (T2_samples, a_samples, b_samples, p_samples, Trev_samples, Tdec_samples)
-                # obed = OptBayesExptTimeNuisance(my_model_function, settings, parameters, constants, scale=False, nuisance_parameter_index=[])
+                obed = OptBayesExpt(my_model_function, settings, parameters, constants, scale=False)
 
-                randomselect = False
-
-                if xrun in [0,1,2,3,4]:
-                    randomselect = True
-                    obed = OptBayesExpt(my_model_function, settings, parameters, constants, scale=False,  utility_method='variance_approx')
-                if xrun in [5,6,7,8,9]:
-                    obed = OptBayesExpt(my_model_function, settings, parameters, constants, scale=False, utility_method='variance_approx')
-                if xrun in [10,11,12,13,14]:
-                    obed = OptBayesExptNuisanceParameter(my_model_function, settings, parameters, constants, scale=False, nuisance_parameter_index=[1,2,4,5])
-                if xrun in [15,16,17,18,19]:
-                    obed = OptBayesExptTimeNuisance(my_model_function, settings, parameters, constants, scale=False, nuisance_parameter_index=[1,2,4,5])
+        return obed
 
     else:
         raise Exception('no OBED model available')	
@@ -835,7 +812,9 @@ def runExperiment(expConfigFile):
         sequenceArgs = expCfg.updateSequenceArgs()  #returns pulse sequence arguments pulled from config file
        
         #Error checking...
+
         validateUserInput(expCfg)
+        np.set_printoptions(precision=3, suppress=False, formatter={'float_kind': '{:e}'.format})
 
         #Check if save directory exists, and, if not, creates a "Saved Data" folder in the current directory, where all data will be saved.
         if not (isdir(expCfg.savePath)):
@@ -856,7 +835,7 @@ def runExperiment(expConfigFile):
         #initialize MW
         siggen = sg.SC5506A()
         mixer = mxr.SC5413A()
-        initializeMW(mixer=mixer, siggen=siggen, requestedmicrowavepower=expCfg.microwavePower)
+        initializeMW(mixer=mixer, siggen=siggen, output_power=expCfg.microwavePower)
 
         #set inital frequency..
         if expCfg.sequence not in ['ESRseq', 'ESRpulsedseq']: #for all other sequences that are *not* CW or pulsed ODMR, the MW frequency will be constant
@@ -894,6 +873,7 @@ def runExperiment(expConfigFile):
         meanBackgroundCurrentRun = np.zeros(expCfg.N_scanPts)
         contrastCurrentRun = np.zeros(expCfg.N_scanPts)
         meanpdmrCurrentRun = np.zeros(expCfg.N_scanPts)
+
         x_data = np.zeros(expCfg.N_scanPts) #this will hold the scanned parameters that OBED chooses...
         time_array = np.zeros(expCfg.N_scanPts) #keep track of time at the end of each epoch
 
@@ -976,7 +956,7 @@ def runExperiment(expConfigFile):
                 data[:, 5] = T2star_data[0:i_scanPoint]
                 data[:, 6] = T2star_sigma_data[0:i_scanPoint]
                 data[:, 7] = time_array[0:i_scanPoint]
-                dataFile = open(expCfg.dataFileName + '_' + '.txt', 'w')
+                dataFile = open(expCfg.dataFileName, 'w')
                 for line in data:
                     dataFile.write("%.2f\t%.8f\t%.8f\t%.8f\t%.8f\t%.2f\t%.2f\t%0.5f\n" % tuple(line))
             elif expCfg.sequence == 'Ramseyseq':
@@ -989,7 +969,7 @@ def runExperiment(expConfigFile):
                 data[:, 5] = T2star_data[0:i_scanPoint]
                 data[:, 6] = T2star_sigma_data[0:i_scanPoint]
                 data[:, 7] = time_array[0:i_scanPoint]
-                dataFile = open(expCfg.dataFileName + '_' + '.txt', 'w')
+                dataFile = open(expCfg.dataFileName, 'w')
                 for line in data:
                     dataFile.write("%.2f\t%.8f\t%.8f\t%.10f\t%.10f\t%.5f\t%.5f\t%0.5f\n" % tuple(line))
             elif expCfg.sequence == 'T2seq':
@@ -1002,7 +982,7 @@ def runExperiment(expConfigFile):
                 data[:, 5] = p_data[0:i_scanPoint]
                 data[:, 6] = p_sigma_data[0:i_scanPoint]
                 data[:, 7] = time_array[0:i_scanPoint]
-                dataFile = open(expCfg.dataFileName + '_' + str(xrun) + '.txt', 'w')
+                dataFile = open(expCfg.dataFileName, 'w')
                 for line in data:
                     dataFile.write("%.3f\t%.8f\t%.8f\t%.4f\t%.4f\t%0.4f\t%0.4f\t%0.5f\n" % tuple(line))
             elif expCfg.sequence == 'T1seq':
@@ -1013,7 +993,7 @@ def runExperiment(expConfigFile):
                 data[:, 3] = T1_data[0:i_scanPoint]
                 data[:, 4] = T1_sigma_data[0:i_scanPoint]
                 data[:, 5] = time_array[0:i_scanPoint]
-                dataFile = open(expCfg.dataFileName + '_' + str(xrun) + '.txt', 'w')
+                dataFile = open(expCfg.dataFileName, 'w')
                 for line in data:
                     dataFile.write("%.3f\t%.8f\t%.8f\t%.5f\t%.5f\t%0.5f\n" % tuple(line))
             dataFile.close()
@@ -1022,7 +1002,7 @@ def runExperiment(expConfigFile):
             with open(expConfigFile + '.py') as f:
                 configdetails = f.read()
                 f.close
-            paramFile = open(expCfg.paramFileName + '_' + '.txt', 'w')
+            paramFile = open(expCfg.paramFileName, 'w')
             paramFile.write(configdetails)
             paramFile.write('\n')
             paramFile.write('total time: ' + str(current_time) + ' mins')
@@ -1126,6 +1106,13 @@ def runExperiment(expConfigFile):
 
             c = sig/bkgnd
 
+            #calculate the noise on contrast  --- report this to the OBED :)
+            sigma_sig = np.sqrt(sig)
+            sigma_bkgnd = np.sqrt(bkgnd)
+            sigma_c = c * np.sqrt((sigma_sig/sig)**2 + (sigma_bkgnd/bkgnd)**2)
+
+
+
             #Make array of signal, background, and contrast
             meanSignalCurrentRun[i_scanPoint] = sig
             meanBackgroundCurrentRun[i_scanPoint] = bkgnd
@@ -1157,6 +1144,7 @@ def runExperiment(expConfigFile):
                 elif expCfg.n_peaks == 4:
                     sigma_current = obed.std()
                     params_current = obed.mean()
+                    print('frequencies: ', np.round((params_current[0:expCfg.n_peaks] + expCfg.f_center), 3))
                     x_data[i_scanPoint] = newsetting[0]
                     sigma1[i_scanPoint] = sigma_current[0]
                     sigma2[i_scanPoint] = sigma_current[1]
@@ -1174,8 +1162,8 @@ def runExperiment(expConfigFile):
                 f_Rabi_sigma_data[i_scanPoint] = sigma_current[0]
                 T2star_data[i_scanPoint] = params_current[1]
                 T2star_sigma_data[i_scanPoint] = sigma_current[1]
-                print('T1rho:  ', (round(params_current[1]), round(sigma_current[1])))
-                print('Rabi Freq:  ', (round(params_current[0],5), round(sigma_current[0],5)))
+                print('T1rho:  ', round(params_current[1]), '(',round(sigma_current[1]),')')
+                print('Rabi Freq:  ', round(params_current[0]*1e3,2), '(',round(sigma_current[0]*1e3,2),')')
             elif expCfg.sequence == 'Ramseyseq':
                 x_data[i_scanPoint] = newsetting[0]
                 params_current = obed.mean()
@@ -1184,8 +1172,8 @@ def runExperiment(expConfigFile):
                 f_Rabi_sigma_data[i_scanPoint] = sigma_current[0]
                 T2star_data[i_scanPoint] = params_current[4]
                 T2star_sigma_data[i_scanPoint] = sigma_current[4]
-                print('T2star:  ', (round(params_current[4]), round(sigma_current[4])))
-                print('Ramesey Freq:  ', (round(params_current[0],5), round(sigma_current[0],5)))
+                print('T2star:  ', round(params_current[4]), '(',round(sigma_current[4]),')')
+                print('Freq:  ', round(params_current[0],5), '(',round(sigma_current[0],5),')')
             elif expCfg.sequence == 'T2seq':
                 x_data[i_scanPoint] = newsetting[0]
                 params_current = obed.mean()
@@ -1208,7 +1196,7 @@ def runExperiment(expConfigFile):
 
 
             #update plot result every 10 epochs or at the end of the scan ...
-            if expCfg.livePlotUpdate and (i_scanPoint%5==0 or i_scanPoint+1==expCfg.N_scanPts):
+            if expCfg.livePlotUpdate and (i_scanPoint%10==0 or i_scanPoint+1==expCfg.N_scanPts):
 
                 dataUnsortedODMR = np.transpose(np.array([x_data[0:i_scanPoint], contrastCurrentRun[0:i_scanPoint]]))
                 sortingIndices = np.argsort(dataUnsortedODMR[:, 0])
@@ -1231,6 +1219,7 @@ def runExperiment(expConfigFile):
                 currentpars = obed.mean()
                 xarray = np.linspace(expCfg.scannedParam[0], expCfg.scannedParam[-1], 1000)
 
+
                 #plot fit
                 curvefit, = axs[0].plot(xarray, obed.model_function([xarray], [*currentpars], []), color='blue')
 
@@ -1242,14 +1231,14 @@ def runExperiment(expConfigFile):
                 fig.canvas.draw()
                 fig.canvas.flush_events()
                 
-                plt.pause(0.005) #give time to update plot so it does not freak out...
+                plt.pause(0.001) #give time to update plot so it does not freak out...
 
 
             # Adaptive measurement --- first package result and then update obed...
             if expCfg.noiseunknown:
                 measurement = (newsetting, c)
             else:
-                measurement = (newsetting, c, expCfg.noiselevel)
+                measurement = (newsetting, c, sigma_c) #use measured noise level :)
             obed.pdf_update(measurement)
 
             #update trackers
@@ -1265,15 +1254,18 @@ def runExperiment(expConfigFile):
         end_time = time.perf_counter()
         total_time_mins = (end_time - start_time)/60 # convert from s to minutes...
 
+
         print(params_current) #print out measurement results
         print(sigma_current)
-        datasave()
-        #
 
-        if expCfg.sequence == 'RabiSeq':
-            pi_pulse = round(1/(2*f_Rabi_data[i_scanPoint-1]))
-            print()
-            print('Pi pulse: ', pi_pulse)
+        if expCfg.sequence == 'ESRseq':
+            print('freq: ', params_current[0:expCfg.n_peaks]+expCfg.f_center)
+            print('freq error: ', sigma_current[0:expCfg.n_peaks])
+
+
+        plt.savefig(expCfg.figurename + '.png')
+        datasave()
+
 
         #Turn off RF generator
         siggen.enable_power_output(sg.CH2, sg.POWER_OUTPUT_DISABLED)
@@ -1317,7 +1309,7 @@ def runExperiment(expConfigFile):
         mixer.close()
         write_task_FSM.close()
         reader.close()
- 
+
         sys.exit()
 
 

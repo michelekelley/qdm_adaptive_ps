@@ -28,7 +28,7 @@ dy = 5.2*1.29 #um per volt
 
 #Set FSM position (in um)
 x_center = 0
-y_center = 0
+y_center = -40
 
 #Experiment parameters
 avgtime = 100 #average time in ms

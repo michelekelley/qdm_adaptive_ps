@@ -8,33 +8,32 @@ ms = 1e6
 
 #-------------------------  USER INPUT  ---------------------------------------#
 # Path to folder where data will be saved:
-savePath = "M:\Michele Kelley\Data\\"
+savePath = "C:\\Users\mnk35\OneDrive - NIST\data\PDMR\\"
 
 # File name for data file
 saveFileName = "T2_"
-filedescript = "GD4_check_"
+filedescript = "tests_"
 
 #FSM position:-----------------------------------------------------
 x_pos = 0#in um
-y_pos = 0#in um
+y_pos = -30#in um
 
 #Delay scan parameters:-------------------------------------------------------------
-t_piby2 = 60*ns #pi/2 pulse duration
-t_pi = 109*ns #pi pulse duration
-startTau = 157*ns #Start delay duration (ns) will warn you if too low as needs to be more than  IQpadding (30 ns) + (3/4)*t_pi + (5*t_min)
+t_piby2 = 50*ns #pi/2 pulse duration
+t_pi = 100*ns #pi pulse duration
+startTau = 105*ns #Start delay duration (ns) will warn you if too low as needs to be more than IQpadding (30 ns) + (3/4)*t_pi + (5*t_min)
 endTau = 200*us #End delay duration (ns)
-N_scanPts = 75 #Number of iterations 
-microwaveFrequency = 2.70439378e9 #MW frequency (Hz)
-microwavePower = 10 #Microwave power output
+microwaveFrequency = 2.742747e9 #MW frequency (Hz)
+microwavePower = 18 #Microwave power output
 
 #Laser parameters:-------------------------------------------------------------
-t_laser = 6*us # Initialization pulse duration
-t_readout = 600*ns  #amount of readout time (switches open)
-t_readoutDelay = 90*ns #delay between signal sent to PB of laser and when to start detecting to account for instrumental delays
+t_laser = 2*us # Initialization pulse duration
+t_readout = 300*ns  #amount of readout time (switches open)
+t_readoutDelay = 50*ns #delay between signal sent to PB of laser and when to start detecting to account for instrumental delays
 
 #OBED parameters:----------------------------------------------------
-T2_guess = 250*us  #user guesses the T2
-T2_guess_sigma = 650*us #user estimates how well they know the T2
+T2_guess = 50*us  #user guesses the T2
+T2_guess_sigma = 200*us #user estimates how well they know the T2
 noiseunknown = False #when True OBED finds noise level, if False takes value from noiselevel below...
 noisebeta = 0.015 #when noiseunknown == True, this is the parameter of the exponential distribution for the noise level...
 noiselevel = 0.0045 #when noiseunknown == False, this is the noise level - ie std of the contrast. Note this will vary for different experimental conditions, but it is better to **overestimate** the noise...
@@ -48,9 +47,9 @@ scannedExperiment = True
 
 
 #Averaging parameters:----------------------------------------------------
-N_samples = 6000 #Number of average at each scan point - need a minimum to build up high enough SNR to get good parameter estimates, but doing too many will waste time on perhaps unimportant scan points
-N_scanPts = 100000 #Number of iterations (how many times we will choose a new frequency...)
-N_OBEDvals = 750 #Sets granularity of the parameter space that the OBED can pull from
+N_samples = 10000 #Number of average at each scan point - need a minimum to build up high enough SNR to get good parameter estimates, but doing too many will waste time on perhaps unimportant scan points
+N_scanPts = 150 #Number of iterations (how many times we will choose a new frequency...)
+N_OBEDvals = 150 #Sets granularity of the parameter space that the OBED can pull from
 
 
 #Options:----------------------------------------------------
@@ -81,6 +80,10 @@ dateTimeStr = strftime("%Y-%m-%d_%Hh%Mm%Ss", localtime())
 dataFileName = savePath + saveFileName+filedescript+dateTimeStr +".txt"
 paramFileName = savePath + saveFileName+filedescript+dateTimeStr+'_PARAMS'+".txt"
 timeFileName = savePath +saveFileName + filedescript+dateTimeStr +'_timing'+ ".txt"
+figurename = savePath +saveFileName + filedescript+dateTimeStr
+
+xAxisLabel = 'delay (ns)'
+numberOfPiPulses=1
 
 def updateSequenceArgs():
 	return sequenceArgs
